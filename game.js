@@ -14,6 +14,7 @@ SLALOM.end = SLALOM.y0 + (SLALOM.n - 1) * SLALOM.gap;
 const REV_LINE = -15;
 const PARK_Y0 = 54;
 const BAY_DEPTH = 2.3;
+const BAY_LEN = 6;
 const CONE_R = 0.18;
 const STEP = 1 / 120;
 const START_X = -(0.3 + CAR.tireOut);
@@ -36,7 +37,7 @@ function loadJSON(key, defaults) {
 function saveJSON(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
 }
-const settings = loadJSON('vl208-settings', { bayLen: 6, aids: true, view: 'fixed', rear: 'auto', sound: true });
+const settings = loadJSON('vl208-settings', { aids: true, view: 'fixed', rear: 'auto', sound: true });
 const stats = loadJSON('vl208-stats', {});
 
 const car = { x: START_X, y: 0, h: 0, v: 0, wheel: 0, delta: 0, gear: 'P' };
@@ -89,7 +90,7 @@ function mkCone(x, y, idx) {
   return { id: idx < 0 ? 'coneM' : 'cone' + idx, x, y, x0: x, y0: y, vx: 0, vy: 0, rot: 0, spin: 0, knocked: false, idx };
 }
 function buildCourse() {
-  const L = settings.bayLen;
+  const L = BAY_LEN;
   const cones = [];
   for (let i = 0; i < SLALOM.n; i++) cones.push(mkCone(ROAD.parkLine, SLALOM.y0 + i * SLALOM.gap, i));
   cones.push(mkCone(START_X, REV_LINE - 3.6, -1));
@@ -2319,20 +2320,12 @@ $('#viewToggle').addEventListener('click', () => {
 });
 
 (function bindSettings() {
-  const bay = $('#setBay'), rear = $('#setRear'), view = $('#setView'), aids = $('#setAids'), sound = $('#setSound');
-  bay.value = String(settings.bayLen);
+  const rear = $('#setRear'), view = $('#setView'), aids = $('#setAids'), sound = $('#setSound');
   rear.value = settings.rear;
   view.value = settings.view;
   aids.checked = settings.aids;
   sound.checked = settings.sound;
   const save = () => saveJSON('vl208-settings', settings);
-  bay.addEventListener('change', () => {
-    settings.bayLen = Number(bay.value);
-    save();
-    if (game.running) startMode(game.mode, game.mode === 'exam' ? 0 : game.stage);
-    else buildCourse();
-    openModal('#menu');
-  });
   rear.addEventListener('change', () => { settings.rear = rear.value; save(); });
   view.addEventListener('change', () => { settings.view = view.value; save(); });
   aids.addEventListener('change', () => { settings.aids = aids.checked; save(); });

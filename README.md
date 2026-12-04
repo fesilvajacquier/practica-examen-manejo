@@ -16,4 +16,4 @@ Pensado para celular: volante táctil, pedales con presión según dónde apoyes
 
 Para probarlo localmente: `python3 -m http.server` y abrir `http://localhost:8000`.
 
-Las medidas del circuito son aproximadas (fotos de Street View); el largo del puesto se puede ajustar en el menú.
+Medidas tomadas de fotos de Street View: conos del slalom cada 6 m y puesto de estacionamiento de 6 m entre vallas.
