@@ -113,7 +113,7 @@ const trees = [];
 
 const game = { mode: null, stage: 0, st: {}, running: false, paused: true, done: false, log: [], faultKeys: new Set(), contacts: {}, clock: 0, results: [] };
 const fx = { hitstop: 0, flash: 0, flashKind: '', flashPt: null, flashObj: null, shake: 0, punch: 0, glow: 0, particles: [], popups: [], tracks: [], odo: 0, beepT: 0, sensor: Infinity };
-const cam = { x: START_X, y: 0, a: 0, zoom: 1 };
+const cam = { x: START_X, y: 0, a: 0, zoom: 1, split: 0 };
 
 let actx = null;
 function audio() {
@@ -816,17 +816,28 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+function rearSplit() {
+  return rearVisible() && rearBoxWidth() > innerWidth * 0.3 ? 1 : 0;
+}
+function rearBoxWidth() {
+  return Math.min(innerWidth * 0.54, 380);
+}
+function camTargetX(x) {
+  const fixed = settings.view === 'fixed' ? x * 0.6 + ROAD.mid * 0.4 : x;
+  return fixed + (x - fixed) * cam.split;
+}
 function snapCamera() {
   const c = carCenter();
-  cam.x = settings.view === 'fixed' ? c.x * 0.6 + ROAD.mid * 0.4 : c.x;
+  cam.split = rearSplit();
+  cam.x = camTargetX(c.x);
   cam.y = c.y;
   cam.a = settings.view === 'follow' ? car.h : 0;
 }
 function updateCamera(dt) {
   const c = carCenter(), f = fwd(car.h);
   const look = clamp(car.v, -2.5, 5) * 0.6;
-  let tx = c.x + f.x * look, ty = c.y + f.y * look;
-  if (settings.view === 'fixed') tx = tx * 0.6 + ROAD.mid * 0.4;
+  cam.split += (rearSplit() - cam.split) * (1 - Math.exp(-dt * 6));
+  const tx = camTargetX(c.x + f.x * look), ty = c.y + f.y * look;
   const k = 1 - Math.exp(-dt * 5);
   cam.x += (tx - cam.x) * k;
   cam.y += (ty - cam.y) * k;
@@ -1925,8 +1936,9 @@ function render() {
   const ctrlTop = (replay.on ? $('#replay') : $('#controls')).getBoundingClientRect().top;
   const availH = Math.max(160, ctrlTop - hudBottom);
   const base = Math.min(innerWidth / 13, availH / 12);
-  ppm = base * cam.zoom * (1 + fx.punch) * dpr;
-  anchor = { x: cv.width / 2, y: (hudBottom + availH * 0.55) * dpr };
+  ppm = base * cam.zoom * (1 + fx.punch) * (1 - 0.12 * cam.split) * dpr;
+  const freeW = innerWidth - rearBoxWidth() - 14;
+  anchor = { x: (innerWidth / 2 + (freeW / 2 - innerWidth / 2) * cam.split) * dpr, y: (hudBottom + availH * 0.55) * dpr };
   shakeOff = { x: (Math.random() - 0.5) * fx.shake * dpr, y: (Math.random() - 0.5) * fx.shake * dpr };
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2034,7 +2046,7 @@ function renderRear() {
   const vis = rearVisible();
   if (box.hidden === vis) box.hidden = !vis;
   if (!vis) return;
-  box.style.top = `${$('#objective').getBoundingClientRect().bottom + 4}px`;
+  box.style.top = `${$('#objRow').getBoundingClientRect().bottom + 6}px`;
   const cw = Math.round(box.clientWidth * dpr), ch = Math.round(box.clientHeight * dpr);
   if (rcv.width !== cw || rcv.height !== ch) { rcv.width = cw; rcv.height = ch; }
   const g = rctx, W = cw, H = ch;
