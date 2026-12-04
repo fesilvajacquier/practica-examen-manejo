@@ -169,11 +169,12 @@ const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch 
 const FAULT_TEXT = { curb: 'Tocaste el cordón', fence: 'Chocaste una valla', block: 'Chocaste los bidones', bollard: 'Tocaste un palito de la línea blanca' };
 const POP_TEXT = { curb: '¡CORDÓN!', fence: '¡VALLA!', block: '¡BIDONES!', cone: '¡CONO!', bollard: '¡PALITO!' };
 
-function addFault(key, msg, type) {
+function addFault(key, msg, type, hit) {
   const k = game.stage + ':' + key;
   if (game.faultKeys.has(k)) return;
   game.faultKeys.add(k);
   game.log.push({ stage: game.stage, msg, type });
+  if (type === 'grave' && game.running && !game.finishing && !replay.pending) queueReplay(key, msg, hit);
   if (type === 'grave') {
     const pill = $('#faultPill');
     pill.classList.remove('bump');
@@ -222,7 +223,7 @@ function registerContact(hit, speed) {
   game.contacts[hit.id] = game.clock;
   if (last === undefined || game.clock - last > 1.5) {
     impact(hit.kind, hit.x, hit.y, speed);
-    addFault(hit.id, FAULT_TEXT[hit.kind], 'grave');
+    addFault(hit.id, FAULT_TEXT[hit.kind], 'grave', hit);
   }
 }
 
@@ -259,7 +260,7 @@ function coneHits() {
     car.v *= 0.75;
     impact('cone', c.x, c.y, sp);
     fx.flashObj = c;
-    addFault(c.id, c.idx < 0 ? 'Tiraste el cono del final de la reversa' : `Tiraste el cono ${c.idx + 1}`, 'grave');
+    addFault(c.id, c.idx < 0 ? 'Tiraste el cono del final de la reversa' : `Tiraste el cono ${c.idx + 1}`, 'grave', { kind: 'cone', x: c.x0, y: c.y0, cone: c });
   }
 }
 
@@ -278,6 +279,7 @@ const dirOf = g => (g === 'D' ? 1 : g === 'R' ? -1 : 0);
 
 function physicsStep(dt) {
   game.clock += dt;
+  record();
   const prev = { x: car.x, y: car.y, h: car.h };
   car.delta = car.wheel / CAR.wheelMax * CAR.maxSteer;
   if (car.gear === 'P') {
@@ -308,6 +310,7 @@ function physicsStep(dt) {
     const speed = Math.abs(car.v);
     car.x = prev.x; car.y = prev.y; car.h = prev.h; car.v = 0;
     fx.flashObj = hit.obj || hit.kind;
+    hit.speed = speed;
     registerContact(hit, speed);
     return;
   }
@@ -320,6 +323,222 @@ function physicsStep(dt) {
     fx.tracks.push([carPoint(0, -CAR.tireOut + 0.1), carPoint(0, CAR.tireOut - 0.1)]);
     if (fx.tracks.length > 900) fx.tracks.shift();
   }
+}
+
+const rec = [];
+let recTick = 0;
+function record() {
+  if (++recTick % 2) return;
+  rec.push({ t: game.clock, x: car.x, y: car.y, h: car.h, v: car.v, wheel: car.wheel, gear: car.gear, cones: course.cones.map(c => [c.x, c.y, c.rot, c.knocked]) });
+  while (rec.length && rec[0].t < game.clock - 6) rec.shift();
+}
+
+const replay = { on: false, pending: null, frames: [], t: 0, dur: 0, speed: 0.3, real: null, info: null, end: 0 };
+const REPLAY_SECS = 3.5;
+
+function queueReplay(key, msg, hit) {
+  replay.pending = { key, msg, hit, stage: game.stage, ctx: faultContext(hit) };
+}
+
+function faultContext(hit) {
+  const f = fwd(car.h), r = rgt(car.h);
+  const sp = hit && hit.speed !== undefined ? hit.speed : Math.abs(car.v);
+  const ctx = { wheel: car.wheel, v: car.v, gear: car.gear, kmh: Math.max(1, Math.round(sp * 3.6)) };
+  if (hit) {
+    const d = { x: hit.x - car.x, y: hit.y - car.y };
+    ctx.lf = dot(d, f);
+    ctx.lr = dot(d, r);
+    const front = CAR.wheelbase + CAR.frontOH;
+    ctx.zone = ctx.lf > front - 0.55 ? 'front' : ctx.lf < -CAR.rearOH + 0.55 ? 'rear' : ctx.lf > CAR.wheelbase * 0.55 ? 'sidefront' : 'siderear';
+    ctx.side = ctx.lr > 0 ? 'derecho' : 'izquierdo';
+  }
+  return ctx;
+}
+
+const ZONE_TEXT = { front: 'la trompa', rear: 'la cola', sidefront: 'el costado delantero', siderear: 'el costado trasero' };
+
+function wheelPhrase(w) {
+  if (Math.abs(w) < 25) return 'el volante al centro';
+  const t = wheelText(w).toLowerCase();
+  return t.startsWith('a tope') ? `el volante ${t}` : `el volante a ${t}`;
+}
+
+function faultTip(p) {
+  const { key, stage, ctx, hit } = p;
+  const kind = hit ? hit.kind : key;
+  const where = ctx.zone ? `Lo tocaste con ${ZONE_TEXT[ctx.zone]}${ctx.zone.startsWith('side') ? ` ${ctx.side}` : ''}, con ${wheelPhrase(ctx.wheel)}, a ${ctx.kmh} km/h.` : `Ibas con ${wheelPhrase(ctx.wheel)}, a ${ctx.kmh} km/h.`;
+  let tip;
+  if (stage === 0) {
+    if (kind === 'curb') {
+      tip = ctx.wheel > 25
+        ? 'En reversa, volante a la derecha lleva la cola hacia el cordón. Si lo dejás girado, el auto se sigue cerrando. Corregí con poquito (⅛ de vuelta) y volvé al centro enseguida.'
+        : 'El auto ya venía en ángulo hacia el cordón. Corregí antes: apenas en la cámara la línea del cordón se mete adentro de la guía derecha, ⅛ de vuelta a la izquierda y volvé al centro.';
+    } else if (kind === 'bollard' || key === 'lejos') {
+      tip = 'En reversa, volante a la izquierda lleva la cola hacia la línea blanca. Usá movimientos chicos de volante (⅛ de vuelta) y volvé al centro: si dejás el volante girado, la cola se sigue abriendo.';
+    } else if (kind === 'cone') {
+      tip = 'Te pasaste de largo. Regulá la velocidad con el freno desde el principio para poder frenar justo cuando la cola pasa la línea FIN.';
+    }
+  } else if (stage === 1) {
+    if (kind === 'cone') {
+      const sideSign = hit.x > carCenter().x ? 1 : -1;
+      const turningToward = Math.sign(ctx.wheel) === sideSign && Math.abs(ctx.wheel) > 60;
+      const rearHalf = ctx.zone === 'siderear' || ctx.zone === 'rear';
+      if (turningToward && rearHalf) {
+        tip = 'Las ruedas traseras cortan camino por adentro de la curva. Empezaste a girar hacia el lado del cono demasiado pronto: esperá a que la puerta delantera pase el cono antes de girar hacia ese lado.';
+      } else if (turningToward) {
+        tip = 'Giraste hacia el lado del cono antes de haberlo pasado. Seguí derecho hasta que la puerta delantera pase el cono y recién ahí girá hacia ese lado.';
+      } else if (rearHalf) {
+        tip = 'Pasaste demasiado pegado al cono. Buscá pasar a unos 50 cm: empezá a desplazarte hacia el costado un poco antes de llegar.';
+      } else {
+        tip = 'Llegaste tarde al cono: tenés que estar desplazado hacia el costado antes de llegar. Apenas la puerta delantera pasa el cono anterior, girá con decisión para el otro lado (casi una vuelta y media) y mirá el cono siguiente, no el que tenés al lado.';
+      }
+    } else if (key.startsWith('lado')) {
+      tip = 'El slalom alterna: si pasaste el cono anterior por un lado, este va por el otro. Después de pasar cada cono, girá enseguida hacia el lado contrario.';
+    } else if (key === 'reversa') {
+      tip = 'En el slalom no se puede ir marcha atrás. Si ves que no llegás, frená, acomodá el volante con el auto quieto y seguí hacia adelante despacio.';
+    } else if (kind === 'block') {
+      tip = 'Los bidones marcan la entrada al slalom: pasalos por la derecha, por el carril de estacionamiento, y empezá el zigzag recién después.';
+    } else if (kind === 'bollard') {
+      tip = 'Mantenete en el carril de estacionamiento hasta pasar los bidones; recién ahí empezá a girar para el slalom.';
+    } else if (kind === 'curb') {
+      tip = 'Giraste de más hacia el cordón. En el slalom alcanza con pasar a medio metro de cada cono: girá menos y volvé el volante antes.';
+    }
+  } else if (stage === 2) {
+    if (kind === 'fence') {
+      if (ctx.zone === 'rear' || (ctx.zone === 'siderear' && ctx.gear === 'R')) {
+        tip = 'Retrocediste de más. En el puesto de 6 m al 208 le sobran menos de 2 m en total. Mirá la cámara y el sensor: cuando pita seguido, frená.';
+      } else if (ctx.zone === 'front' || ctx.zone === 'sidefront') {
+        tip = 'Al girar todo a la izquierda, la trompa se abre hacia la derecha. Contravolanteá recién cuando la trompa ya pasó la punta de la valla de adelante y la esquina trasera derecha está a menos de 1 m del cordón.';
+      } else {
+        tip = 'Empezaste a girar muy cerca de las vallas. Pasá con el costado a unos 80 cm de las puntas y empezá a girar cuando tu paragolpes trasero esté a la altura de la valla entre los puestos 2 y 3.';
+      }
+    } else if (kind === 'curb') {
+      tip = ctx.wheel > 25
+        ? 'Te subiste al cordón porque seguías con el volante a la derecha. Enderezá a los 35° y contravolanteá todo a la izquierda cuando la esquina trasera derecha esté a menos de 1 m del cordón.'
+        : 'Entraste con demasiado ángulo o contravolanteaste tarde. Cuando la esquina trasera derecha esté a menos de 1 m del cordón, volante todo a la izquierda.';
+    }
+  }
+  if (!tip) tip = 'Hacelo más despacio: con el impulso de la caja alcanza, y a menos velocidad tenés tiempo de corregir el volante.';
+  return { where, tip };
+}
+
+function startReplay() {
+  const p = replay.pending;
+  replay.pending = null;
+  replay.info = p;
+  replay.real = { car: { ...car }, cones: course.cones.map(c => ({ ...c })) };
+  replay.end = game.clock;
+  replay.frames = rec.filter(f => f.t >= game.clock - REPLAY_SECS);
+  if (replay.frames.length < 2) { replay.real = null; return; }
+  replay.on = true;
+  game.paused = true;
+  input.gasP = input.brakeP = 0;
+  const { where, tip } = faultTip(p);
+  $('#rpTitle').textContent = p.msg;
+  $('#rpWhy').textContent = where;
+  $('#rpTip').textContent = tip;
+  $('#replay').hidden = false;
+  restartReplay();
+}
+
+function restartReplay() {
+  replay.t = replay.frames[0].t;
+  fx.particles = []; fx.popups = [];
+  applyFrame(replay.frames[0]);
+  for (const c of course.cones) { c.vx = 0; c.vy = 0; c.spin = 0; }
+  snapCamera();
+}
+
+function applyFrame(fr) {
+  car.x = fr.x; car.y = fr.y; car.h = fr.h; car.v = fr.v; car.wheel = fr.wheel;
+  car.delta = car.wheel / CAR.wheelMax * CAR.maxSteer;
+  if (car.gear !== fr.gear) { car.gear = fr.gear; updateGearUI(); }
+  course.cones.forEach((c, i) => {
+    const s = fr.cones[i];
+    if (!s) return;
+    c.x = s[0]; c.y = s[1]; c.rot = s[2]; c.knocked = s[3];
+  });
+}
+
+function stepReplay(dt) {
+  replay.t = Math.min(replay.end, replay.t + dt * replay.speed);
+  const fr = replay.frames;
+  let i = 0;
+  while (i < fr.length - 1 && fr[i + 1].t <= replay.t) i++;
+  applyFrame(fr[i]);
+  updateCamera(dt);
+  const left = replay.end - replay.t;
+  $('#rpBadge').textContent = left > 0.02 ? `▶ Repetición ×${replay.speed} · ${wheelText(car.wheel)}` : '■ Momento de la falta';
+}
+
+function endReplay(restore) {
+  if (!replay.on) { replay.pending = null; return; }
+  replay.on = false;
+  replay.pending = null;
+  $('#replay').hidden = true;
+  if (restore && replay.real) {
+    Object.assign(car, replay.real.car);
+    course.cones.forEach((c, i) => Object.assign(c, replay.real.cones[i]));
+    updateGearUI();
+  }
+  replay.real = null;
+  game.paused = false;
+}
+
+function retryStage() {
+  const s = game.stage;
+  endReplay(false);
+  game.log = game.log.filter(e => e.stage !== s);
+  for (const k of [...game.faultKeys]) if (k.startsWith(s + ':')) game.faultKeys.delete(k);
+  buildCourse();
+  placeCar(STAGES[s].start);
+  fx.tracks = []; fx.particles = []; fx.popups = []; fx.hitstop = 0; fx.flash = 0; fx.shake = 0;
+  rec.length = 0;
+  initStage();
+  updateFaultPill();
+  snapCamera();
+}
+
+function drawReplayPath() {
+  const fr = replay.frames;
+  ctx.save();
+  ctx.lineWidth = 0.07;
+  ctx.setLineDash([0.25, 0.18]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath();
+  fr.forEach((f, i) => {
+    const p = carPoint(CAR.length / 2 - CAR.rearOH, 0, f);
+    if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 0.22;
+  const step = Math.max(1, Math.floor(fr.length / 5));
+  const saved = { x: car.x, y: car.y, h: car.h };
+  for (let i = 0; i < fr.length; i += step) {
+    if (fr[i].t > replay.t) break;
+    car.x = fr[i].x; car.y = fr[i].y; car.h = fr[i].h;
+    drawCar('#ffffff');
+  }
+  Object.assign(car, saved);
+  ctx.restore();
+}
+
+function drawReplayMark() {
+  const h = replay.info && replay.info.hit;
+  if (!h || replay.end - replay.t > 0.02) return;
+  const p = worldToScreen(h);
+  const k = (performance.now() / 700) % 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.strokeStyle = `rgba(255,59,59,${1 - k})`;
+  ctx.lineWidth = 4 * dpr;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, (14 + k * 40) * dpr, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#ff3b3b';
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 7 * dpr, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 const STAGES = [
@@ -458,6 +677,8 @@ function startMode(mode, stage) {
   buildCourse();
   placeCar(STAGES[stage].start);
   fx.tracks = []; fx.particles = []; fx.popups = []; fx.hitstop = 0; fx.flash = 0; fx.shake = 0; fx.glow = 0;
+  rec.length = 0;
+  endReplay(false);
   initStage();
   updateFaultPill();
   game.running = true;
@@ -468,7 +689,9 @@ function startMode(mode, stage) {
 
 function completeStage() {
   const S = STAGES[game.stage];
+  game.finishing = true;
   if (S.finish) S.finish(game.st);
+  game.finishing = false;
   const grave = game.log.some(e => e.stage === game.stage && e.type === 'grave');
   game.results.push({ stage: game.stage, ok: !grave });
   bumpStat(S.key, !grave);
@@ -520,6 +743,12 @@ function updateObjective() {
   const S = STAGES[game.stage];
   $('#stageName').textContent = game.mode === 'exam' ? `Examen · ${S.title.replace('Etapa ', '')}` : S.title;
   $('#objText').textContent = S.goal;
+  showGoal(false);
+}
+function showGoal(on) {
+  $('#objText').hidden = !on;
+  $('#objInfo').setAttribute('aria-expanded', on ? 'true' : 'false');
+  $('#objInfo').classList.toggle('on', on);
 }
 
 let toastTimer = null;
@@ -1692,8 +1921,8 @@ function drawTracks() {
 }
 
 function render() {
-  const hudBottom = $('#objective').getBoundingClientRect().bottom;
-  const ctrlTop = $('#controls').getBoundingClientRect().top;
+  const hudBottom = $('#objRow').getBoundingClientRect().bottom;
+  const ctrlTop = (replay.on ? $('#replay') : $('#controls')).getBoundingClientRect().top;
   const availH = Math.max(160, ctrlTop - hudBottom);
   const base = Math.min(innerWidth / 13, availH / 12);
   ppm = base * cam.zoom * (1 + fx.punch) * dpr;
@@ -1720,7 +1949,7 @@ function render() {
   if (GROUND.off) drawGround(b);
   drawBays();
   drawTracks();
-  drawAids();
+  if (replay.on) drawReplayPath(); else drawAids();
   drawRope();
   drawFences();
   drawBlocks();
@@ -1745,6 +1974,7 @@ function render() {
   }
   ctx.globalAlpha = 1;
 
+  if (replay.on) drawReplayMark();
   if (fx.flash > 0) drawImpactFrame();
   if (fx.glow > 0) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1793,7 +2023,7 @@ function drawImpactFrame() {
 }
 
 function rearVisible() {
-  if (!game.running) return false;
+  if (!game.running || replay.on) return false;
   if (settings.rear === 'always') return true;
   if (settings.rear === 'never') return false;
   return car.gear === 'R';
@@ -2198,7 +2428,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   updateInput(dt);
-  if (game.running && !game.paused) {
+  if (replay.on) {
+    stepReplay(dt);
+  } else if (replay.pending && fx.hitstop <= 0 && game.running && !game.paused) {
+    startReplay();
+  } else if (game.running && !game.paused) {
     if (fx.hitstop > 0) {
       fx.hitstop -= dt;
       acc = 0;
@@ -2343,6 +2577,10 @@ document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click
 $('#btnAgain').addEventListener('click', () => startMode(game.mode, game.mode === 'exam' ? 0 : game.stage));
 $('#btnNext').addEventListener('click', () => startMode('practice', Math.min(STAGES.length - 1, game.stage + 1)));
 $('#btnToMenu').addEventListener('click', () => openModal('#menu'));
+$('#rpAgain').addEventListener('click', restartReplay);
+$('#rpRetry').addEventListener('click', retryStage);
+$('#rpGo').addEventListener('click', () => endReplay(true));
+$('#objInfo').addEventListener('click', () => showGoal($('#objText').hidden));
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
   if (e.target === m && game.running && !game.done) closeModals();
 }));
