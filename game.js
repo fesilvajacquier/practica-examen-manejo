@@ -1081,10 +1081,15 @@ function drawBays() {
 const GROUND = { cells: new Map(), pool: [], pxm: 0, S: 512 };
 function groundCell(ix, iy) {
   const S = GROUND.S, wm = S / GROUND.pxm, m = 2 / GROUND.pxm, c = GROUND.pool.pop() || mkCanvas(S + 2), main = ctx;
-  ctx = c.getContext('2d');
-  ctx.setTransform(GROUND.pxm, 0, 0, -GROUND.pxm, 1 - ix * S, (iy + 1) * S + 1);
-  drawGround({ x0: ix * wm - m, x1: (ix + 1) * wm + m, y0: iy * wm - m, y1: (iy + 1) * wm + m });
-  ctx = main;
+  const k = c.getContext('2d');
+  if (!k) throw new Error('sin memoria para el fondo');
+  ctx = k;
+  try {
+    ctx.setTransform(GROUND.pxm, 0, 0, -GROUND.pxm, 1 - ix * S, (iy + 1) * S + 1);
+    drawGround({ x0: ix * wm - m, x1: (ix + 1) * wm + m, y0: iy * wm - m, y1: (iy + 1) * wm + m });
+  } finally {
+    ctx = main;
+  }
   return c;
 }
 function drawGroundCached(b, pxm) {
@@ -1120,10 +1125,14 @@ function drawGroundCached(b, pxm) {
       }
     }
   }
-  while (G.cells.size > 40) {
+  while (G.cells.size > 28) {
     const id = G.cells.keys().next().value;
     G.pool.push(G.cells.get(id));
     G.cells.delete(id);
+  }
+  while (G.pool.length > 6) {
+    const c = G.pool.pop();
+    c.width = 0; c.height = 0;
   }
 }
 function viewBounds() {
@@ -1697,7 +1706,18 @@ function render() {
   applyWorld();
   const b = viewBounds();
 
-  drawGroundCached(b, base * cam.zoom * dpr);
+  if (!GROUND.off) {
+    ctx.save();
+    try { drawGroundCached(b, base * cam.zoom * dpr); } catch (err) {
+      GROUND.off = true;
+      for (const c of GROUND.cells.values()) { c.width = 0; c.height = 0; }
+      GROUND.cells.clear();
+      GROUND.pool = [];
+      window.__errors = (window.__errors || []).concat(`fondo: ${err.message}`);
+    }
+    ctx.restore();
+  }
+  if (GROUND.off) drawGround(b);
   drawBays();
   drawTracks();
   drawAids();
@@ -2199,13 +2219,30 @@ function frame(now) {
   if (fx.shake < 0.3) fx.shake = 0;
   fx.punch *= Math.exp(-dt * 8);
   fx.glow = Math.max(0, fx.glow - dt * 2.2);
-  if (course) {
-    render();
-    renderRear();
-  }
-  updateHUD(dt);
   requestAnimationFrame(frame);
+  if (course) {
+    guard('render', render);
+    guard('rear', renderRear);
+  }
+  guard('hud', () => updateHUD(dt));
 }
+
+const reported = new Set();
+function reportError(where, err) {
+  const msg = `${where}: ${err && err.message ? err.message : err}`;
+  if (reported.has(msg)) return;
+  reported.add(msg);
+  window.__errors = (window.__errors || []).concat(msg);
+  try { toast(`Error (${msg}). Mandame captura de esto.`, 6000); } catch (e) { /* ignore */ }
+}
+function guard(where, fn) {
+  try { fn(); } catch (err) {
+    reportError(where, err);
+    try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; } catch (e) { /* ignore */ }
+  }
+}
+window.addEventListener('error', e => reportError('js', e.error || e.message));
+window.addEventListener('unhandledrejection', e => reportError('promise', e.reason));
 
 function bindPedal(el, key) {
   let id = null;
