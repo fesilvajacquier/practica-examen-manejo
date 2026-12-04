@@ -2310,9 +2310,10 @@ document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e =
   if (e.target === m && game.running && !game.done) closeModals();
 }));
 
-$('#zoomIn').addEventListener('click', () => { cam.zoom = clamp(cam.zoom * 1.2, 0.5, 2.5); });
-$('#zoomOut').addEventListener('click', () => { cam.zoom = clamp(cam.zoom / 1.2, 0.5, 2.5); });
-$('#viewToggle').addEventListener('click', () => {
+$('#zoomIn').addEventListener('pointerdown', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom * 1.2, 0.5, 2.5); });
+$('#zoomOut').addEventListener('pointerdown', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom / 1.2, 0.5, 2.5); });
+$('#viewToggle').addEventListener('pointerdown', e => {
+  e.preventDefault();
   settings.view = settings.view === 'fixed' ? 'follow' : 'fixed';
   $('#setView').value = settings.view;
   saveJSON('vl208-settings', settings);
@@ -2330,6 +2331,30 @@ $('#viewToggle').addEventListener('click', () => {
   view.addEventListener('change', () => { settings.view = view.value; save(); });
   aids.addEventListener('change', () => { settings.aids = aids.checked; save(); });
   sound.addEventListener('change', () => { settings.sound = sound.checked; save(); });
+})();
+
+(function lockZoom() {
+  const meta = document.querySelector('meta[name="viewport"]');
+  const base = meta.getAttribute('content');
+  const reset = () => {
+    meta.setAttribute('content', base.replace('maximum-scale=1', 'maximum-scale=1.01'));
+    requestAnimationFrame(() => meta.setAttribute('content', base));
+  };
+  let lastTouch = 0;
+  document.addEventListener('touchend', e => {
+    const inCard = e.target.closest && e.target.closest('.card');
+    if (!inCard && e.timeStamp - lastTouch < 400) e.preventDefault();
+    lastTouch = e.timeStamp;
+  }, { passive: false });
+  document.addEventListener('touchmove', e => {
+    if (e.touches.length > 1 || !(e.target.closest && e.target.closest('.card'))) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  const check = () => { if (window.visualViewport && visualViewport.scale > 1.01) reset(); };
+  if (window.visualViewport) visualViewport.addEventListener('resize', check);
+  document.addEventListener('touchend', () => setTimeout(check, 300));
+  check();
 })();
 
 buildCourse();
