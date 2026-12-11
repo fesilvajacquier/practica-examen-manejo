@@ -5,11 +5,11 @@ const CAR = { length: 4.055, width: 1.745, wheelbase: 2.54, rearOH: 0.66, track:
 CAR.frontOH = CAR.length - CAR.wheelbase - CAR.rearOH;
 CAR.tireOut = CAR.track / 2 + CAR.tireW / 2;
 CAR.hw = CAR.width / 2;
-const ROAD = { right: 0, left: -9.1, center: -5.8, parkLine: -2.8 };
+const ROAD = { right: 0, left: -9.8, center: -6.5, parkLine: -3.5 };
 ROAD.mid = (ROAD.left + ROAD.right) / 2;
 const BOLLARD_R = 0.1;
 const BOLLARD_YS = [-45, -37, -29, -21, -13, -5];
-const SLALOM = { y0: 7.8, gap: 6.4, n: 5, x: ROAD.center };
+const SLALOM = { y0: 7.8, gap: 6.4, n: 5, x: ROAD.parkLine };
 SLALOM.end = SLALOM.y0 + (SLALOM.n - 1) * SLALOM.gap;
 const REV_LINE = -50;
 const PARK_Y0 = 54;
@@ -95,7 +95,7 @@ function buildCourse() {
   const cones = [];
   for (let i = 0; i < SLALOM.n; i++) cones.push(mkCone(SLALOM.x, SLALOM.y0 + i * SLALOM.gap, i));
   cones.push(mkCone(START_X, REV_LINE - 3.6, -1));
-  const blocks = [-6.1, -6.95, -7.8].map((x, i) => ({ id: 'block' + i, cx: x, cy: 1.5, hx: 0.41, hy: 0.27, red: i === 1 }));
+  const blocks = [ROAD.parkLine - 0.3, ROAD.parkLine - 1.15, ROAD.parkLine - 2].map((x, i) => ({ id: 'block' + i, cx: x, cy: 1.5, hx: 0.41, hy: 0.27, red: i === 1 }));
   const fences = [0, 1, 2, 3].map(k => ({ id: 'fence' + k, cx: -1.05, cy: PARK_Y0 + k * L, hx: 0.85, hy: 0.035 }));
   const bays = [0, 1, 2].map(k => ({ n: k + 1, y0: PARK_Y0 + k * L, y1: PARK_Y0 + (k + 1) * L }));
   const bollards = BOLLARD_YS.map((y, i) => ({ id: 'bollard' + i, x: ROAD.parkLine, y, wobble: 0 }));
@@ -398,9 +398,9 @@ function faultTip(p) {
     } else if (key === 'reversa') {
       tip = 'En el slalom no se puede ir marcha atrás. Si ves que no llegás, frená, girá el volante con el auto quieto y seguí hacia adelante muy despacio.';
     } else if (kind === 'block') {
-      tip = 'Los bidones quedan a la izquierda de la línea de conos: pasalos por la derecha, por el carril derecho.';
+      tip = 'Los bidones marcan la entrada al slalom: pasalos por la derecha, por el carril de estacionamiento, y empezá el zigzag recién después.';
     } else if (kind === 'bollard') {
-      tip = 'Para pasar al carril derecho cruzá la línea blanca entre dos palitos, no encima de uno.';
+      tip = 'Mantenete en el carril de estacionamiento hasta pasar los bidones; recién ahí empezá el zigzag.';
     } else if (kind === 'curb') {
       tip = 'Dejaste que el auto se cruzara demasiado y llegaste al cordón. Cambiá el volante para el otro lado antes: no esperes a estar encima del cono siguiente.';
     }
@@ -577,8 +577,8 @@ const STAGES = [
   {
     key: 'slalom',
     title: 'Etapa 2 · Slalom',
-    goal: 'Pasá al carril derecho y hacé zigzag entre los 5 conos de la línea discontinua (separados 6,4 m), alternando lados, sin tocarlos y sin ir marcha atrás. Abrí la guía para ver cómo.',
-    start: { x: -4.5, y: -8, h: 0 },
+    goal: 'Hacé zigzag entre los 5 conos de la línea entre el carril de estacionamiento y el del medio (separados 6,4 m), alternando lados, sin tocarlos y sin ir marcha atrás. Abrí la guía para ver cómo.',
+    start: { x: START_X, y: -8, h: 0 },
     init(st) { st.next = 0; st.side = 0; st.ok = 0; st.prevY = carCenter().y; st.maxSpeed = 0; },
     update(st) {
       const c = carCenter();
@@ -613,7 +613,7 @@ const STAGES = [
     key: 'estacionar',
     title: 'Etapa 3 · Estacionar en el puesto 2',
     goal: 'Estacioná en paralelo dentro del puesto 2 (entre las vallas, que dejan 50 cm adelante y 50 cm atrás del auto), pegado al cordón y en 3 maniobras como máximo. Cuando estés, frená y poné P.',
-    start: { x: -4.0, y: SLALOM.end + 2, h: 0 },
+    start: { x: -4.6, y: SLALOM.end + 2, h: 0 },
     init(st) { st.changes = 0; st.dir = dirOf(car.gear); },
     update() { return false; },
     onGear(st, g) {
@@ -627,7 +627,7 @@ const STAGES = [
       }
       if (g !== 'P') return false;
       const c = carCenter();
-      if (c.y > PARK_Y0 - 3 && c.y < PARK_Y0 + 3 * course.L + 3 && c.x > -4.2) return true;
+      if (c.y > PARK_Y0 - 3 && c.y < PARK_Y0 + 3 * course.L + 3 && c.x > -4.8) return true;
       toast('Para terminar, estacioná en el puesto 2 y poné P');
       return false;
     },
@@ -1087,7 +1087,7 @@ const BATH_WEST = [
   [0.58, 0.63, 1.45, 1.9, '#de4f97'], [0.74, 0.8, 1.45, 1.9, '#de4f97'], [0.8, 1, 1.45, 2.3, '#b6d64a'],
   [0, 1, 2.3, 2.6, '#e8e6df'], [0.02, 0.98, 2.38, 2.42, '#9da3a6'], [0.02, 0.98, 2.48, 2.52, '#9da3a6'],
 ];
-const ARROWS = [[-7.45, -40], [-7.45, -9], [-7.45, 29], [-7.45, 63], [-7.45, 96], [-4.15, -27], [-4.15, 8.5], [-4.15, 46], [-4.15, 84]];
+const ARROWS = [[-8.15, -40], [-8.15, -9], [-8.15, 29], [-8.15, 63], [-8.15, 96], [-5, -27], [-5, 8.5], [-5, 46], [-5, 84]];
 
 const SCN = (function buildScenery() {
   const rnd = rng(77), patches = [], cracks = [], stains = [], dirt = [], lamps = [], covers = [];
@@ -1106,7 +1106,7 @@ const SCN = (function buildScenery() {
     cracks.push({ pts, y });
   }
   for (let y = -90; y < 150; y += 2.5 + rnd() * 5) {
-    const lane = [-1.25, -4.15, -7.45][Math.floor(rnd() * 3)];
+    const lane = [-1.25, -5, -8.15][Math.floor(rnd() * 3)];
     stains.push({ x: lane + (rnd() - 0.5) * 0.8, y, w: 0.35 + rnd() * 0.6, h: 0.5 + rnd() * 1.4, a: 0.12 + rnd() * 0.2, v: rnd() < 0.5 ? 0 : 1 });
   }
   for (let y = -90; y < 150; y += 1.6 + rnd() * 2.6) {

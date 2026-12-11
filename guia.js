@@ -328,7 +328,7 @@ const evIdx = kind => EV.filter(e => e.kind === kind);
 const SL_STEPS = (() => {
   const st = EV.find(e => e.kind === 'start'), fl = EV.filter(e => e.kind.startsWith('flip')), ce = EV.find(e => e.kind === 'center');
   return [
-    { i: Math.max(0, st.i - 28), hl: 0, title: 'Acercate derecho y despacio', text: 'Pasá al carril derecho y acercate <b>derecho, a paso de hombre</b>, con tu costado izquierdo a medio metro de la línea de conos. Volante al centro. El cono 1 te va a quedar a la izquierda.' },
+    { i: Math.max(0, st.i - 28), hl: 0, title: 'Acercate derecho y despacio', text: 'Venís por el carril de estacionamiento, <b>derecho y a paso de hombre</b>, con tu costado izquierdo a unos 70 cm de la línea de conos. Volante al centro. El cono 1 te va a quedar a la izquierda.' },
     { i: st.i, hl: 0, title: 'Cono 1 en la rueda trasera: a tope a la izquierda', text: 'Seguí derecho hasta que el cono 1 llega a la altura de tu <b>rueda trasera izquierda</b>: ya no lo ves por la ventanilla y aparece en el <b>espejo izquierdo</b>. Recién ahí, <b>volante a tope a la izquierda</b>. Si girás antes, la cola se lleva el cono.' },
     { i: fl[0].i, hl: 1, title: 'Cono 2 entre el espejo de adentro y el parante derecho', text: 'Con el volante a la izquierda el auto se va cruzando. Mirá el cono 2: cuando aparece <b>entre el espejo de adentro y el parante derecho</b>, girá <b>de tope a tope a la derecha</b> (tres vueltas, rápido).' },
     { i: fl[1].i, hl: 2, title: 'Cono 3 junto al parante izquierdo: a tope a la izquierda', text: 'Ahora vas hacia la derecha. Mirá el cono 3: cuando aparece <b>pegado al parante izquierdo, del lado de afuera</b> (entre el parante y el espejo de tu puerta), <b>de tope a tope a la izquierda</b>.' },
@@ -408,9 +408,9 @@ const drawers = [];
   const c1 = Wd.cones.find(c => c.idx === 0);
   drawers.push(stepCard(box, 1, { i: es.i, hl: 0, title: 'Girar antes de tiempo', text: 'Acá el volante se giró con el cono 1 todavía <b>adelante de tu hombro</b>. Las ruedas de atrás cortan camino por adentro de la curva y la cola se lleva el cono. <b>Esperá a que el cono llegue a la rueda trasera</b>.' }, E.frames, { bad: true, badge: '✕' }));
   drawers.push(stepCard(box, 2, { i: ef.i, hl: null, bad: c1, title: 'Resultado: cono 1 tirado', text: 'El momento del golpe: la parte de atrás del auto pisa el cono 1.' }, E.frames, { bad: true, badge: '✕', noCab: true }));
-  const lst = L.frames[lf.i], f = fwd(lst.h), r = rgt(lst.h);
-  const corner = carPt(lst, C.wheelbase + frontOH, -C.width / 2);
-  drawers.push(stepCard(box, 3, { i: lf.i, hl: null, bad: corner, from: L.events.find(e => e.kind === 'start').i - 20, title: 'Cambiar el volante tarde', text: 'Acá se cambió a la derecha recién cuando el cono 2 ya estaba <b>casi a la altura del parante derecho</b>. El auto se cruzó demasiado y la trompa llegó al cordón de la izquierda. <b>Cambiá apenas el cono aparece entre el espejo de adentro y el parante derecho.</b>' }, L.frames, { bad: true, badge: '✕', noCab: true }));
+  const lst = L.frames[lf.i];
+  const corner = [[0, 1], [C.wheelbase, 1], [0, -1], [C.wheelbase, -1]].map(([a, sd]) => carPt(lst, a, sd * 0.87)).sort((p, q) => q.x - p.x)[0];
+  drawers.push(stepCard(box, 3, { i: lf.i, hl: null, bad: corner, from: L.events.find(e => e.kind === 'start').i - 20, title: 'Cambiar el volante tarde', text: 'Acá se cambió a la izquierda recién cuando el cono 3 ya estaba <b>bien a la izquierda, lejos del parante</b>. El auto siguió yéndose a la derecha y las ruedas llegaron al cordón. <b>Cambiá apenas el cono aparece pegado al parante izquierdo.</b>' }, L.frames, { bad: true, badge: '✕', noCab: true }));
   const fast = document.createElement('article');
   fast.className = 'step bad';
   fast.innerHTML = '<div class="step-head"><div class="step-n">✕</div><h3>Ir rápido</h3></div><p class="step-text">Con el auto caminando solo (sin freno) va a unos 6 km/h, y no te da el tiempo para girar el volante de tope a tope entre cono y cono. <b>Apoyá el pie en el freno</b> hasta ir a paso de hombre; si hace falta, casi parado.</p>';
