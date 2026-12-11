@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16181d">
+<title>Guía del examen de manejo · Vicente López</title>
+<meta name="description" content="Guía visual paso a paso para el examen práctico de manejo de Vicente López con un Peugeot 208 automático: slalom, marcha atrás y estacionamiento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="guia.css?v=1796500003">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="./">← Volver a practicar</a>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="kicker">Vicente López · Peugeot 208 automático</div>
+    <h1>Guía del examen práctico</h1>
+    <p class="lead">Qué mirar, cuándo girar y cuánto, explicado para alguien que recién empieza. Los dibujos salen del mismo simulador: el auto hace exactamente lo que dice cada paso.</p>
+    <nav class="toc">
+      <a href="#pista">La pista</a>
+      <a href="#palabras">Palabras y referencias</a>
+      <a href="#slalom">Slalom</a>
+      <a href="#errores">Errores comunes</a>
+      <a href="#reversa">Marcha atrás</a>
+      <a href="#estacionar">Estacionar</a>
+    </nav>
+  </section>
+
+  <section id="pista">
+    <h2>La pista</h2>
+    <p>Según la hoja de la Municipalidad, el examen tiene estas partes. El simulador practica las tres primeras.</p>
+    <ol class="steps-list">
+      <li><b>Marcha atrás 50 m en línea recta</b>, pegado al cordón.</li>
+      <li><b>Zigzag entre 5 conos</b> separados 6,4 m entre sí, solo hacia adelante.</li>
+      <li><b>Estacionar entre vallas</b> en 3 maniobras como máximo. El lugar mide el largo del auto más 50 cm adelante y 50 cm atrás.</li>
+      <li>Subida y bajada en pendiente.</li>
+      <li>Lectura del tablero: mandos y luces testigo.</li>
+    </ol>
+    <figure class="fig">
+      <canvas class="cv" data-scene="map" data-ratio="0.62"></canvas>
+      <figcaption>Vista desde arriba, con el ancho exagerado para que se vea. Avanzás hacia la derecha del dibujo; el cordón de la vereda queda abajo.</figcaption>
+    </figure>
+  </section>
+
+  <section id="palabras">
+    <h2>Palabras y referencias</h2>
+    <p>Todo lo que dice esta guía usa estas partes del auto. Si alguna no la ubicás, sentate en el 208 y buscala antes de practicar.</p>
+    <figure class="fig">
+      <canvas class="cv" data-scene="parts" data-ratio="0.95"></canvas>
+      <figcaption>El 208 visto desde arriba, con las partes que usamos como referencia.</figcaption>
+    </figure>
+    <figure class="fig">
+      <canvas class="cv" data-scene="cabin" data-ratio="0.5"></canvas>
+      <figcaption>Lo que ves sentado al volante. Los <b>parantes</b> son las columnas que sostienen el techo a cada lado del parabrisas.</figcaption>
+    </figure>
+    <dl class="gloss">
+      <dt>Volante a tope</dt><dd>Girar el volante hasta que no gira más. En el 208 es vuelta y media desde el centro.</dd>
+      <dt>De tope a tope</dt><dd>Pasar de a tope a un lado a a tope al otro: tres vueltas. Hacelo rápido, mano sobre mano.</dd>
+      <dt>Volante al centro</dt><dd>Las ruedas derechas. El logo del volante queda horizontal.</dd>
+      <dt>A paso de hombre</dt><dd>Más lento que caminando. En el automático, apoyá el pie en el freno hasta que el auto apenas avance.</dd>
+      <dt>Trompa y cola</dt><dd>La trompa es la parte de adelante del auto; la cola, la de atrás.</dd>
+      <dt>Espejo de adentro</dt><dd>El retrovisor del centro del parabrisas.</dd>
+    </dl>
+    <div class="wheels">
+      <figure><svg viewBox="-60 -60 120 120" class="wheel-ico" data-w="-540"></svg><figcaption>A tope a la izquierda<br><small>1½ vuelta</small></figcaption></figure>
+      <figure><svg viewBox="-60 -60 120 120" class="wheel-ico" data-w="0"></svg><figcaption>Al centro</figcaption></figure>
+      <figure><svg viewBox="-60 -60 120 120" class="wheel-ico" data-w="540"></svg><figcaption>A tope a la derecha<br><small>1½ vuelta</small></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="slalom">
+    <h2>Slalom paso a paso</h2>
+    <div class="idea">
+      <h3>La idea en tres frases</h3>
+      <ul>
+        <li><b>Muy despacio, volante rápido.</b> Con el auto casi quieto te sobra tiempo para girar el volante de tope a tope.</li>
+        <li><b>Siempre a tope.</b> Con conos cada 6,4 m el 208 necesita todo el volante; a medias no llega.</li>
+        <li><b>Cambiás de lado según dónde ves el cono siguiente.</b> No mires el cono que estás pasando: mirá el próximo.</li>
+      </ul>
+    </div>
+
+    <div class="player" id="player">
+      <div class="pl-views">
+        <canvas class="pl-top" data-ratio="1.05"></canvas>
+        <div class="pl-side">
+          <canvas class="pl-cab" data-ratio="0.5"></canvas>
+          <div class="pl-hud">
+            <svg viewBox="-60 -60 120 120" class="wheel-ico pl-wheel" data-w="0"></svg>
+            <div class="pl-wtext">Volante al centro</div>
+          </div>
+        </div>
+      </div>
+      <p class="pl-cap" aria-live="polite"></p>
+      <div class="pl-ctrl">
+        <button class="pl-play" aria-label="Reproducir">▶</button>
+        <input class="pl-seek" type="range" min="0" max="1000" value="0" aria-label="Momento del recorrido">
+        <button class="pl-speed" aria-label="Velocidad">1×</button>
+      </div>
+      <div class="pl-chips"></div>
+    </div>
+
+    <div class="steps" id="slalomSteps"></div>
+  </section>
+
+  <section id="errores">
+    <h2>Errores comunes</h2>
+    <div class="steps" id="errSteps"></div>
+  </section>
+
+  <section id="reversa">
+    <h2>Marcha atrás 50 m</h2>
+    <ul class="tips">
+      <li><b>Arrancá pegado y derecho.</b> Antes de poner R, mirá que las ruedas estén derechas (volante al centro) y que el auto esté paralelo al cordón.</li>
+      <li><b>Sin acelerador.</b> En R el automático camina solo. Regulá con el freno: despacio corrige mejor.</li>
+      <li><b>Mirá la cámara.</b> La línea amarilla del cordón tiene que ir paralela a la guía derecha de la pantalla, sin acercarse ni alejarse.</li>
+      <li><b>Correcciones chiquitas.</b> En reversa, volante a la derecha lleva la cola hacia el cordón. Si se acerca, ⅛ de vuelta a la izquierda y volvé al centro enseguida. Si dejás el volante girado, el auto se sigue cerrando.</li>
+    </ul>
+  </section>
+
+  <section id="estacionar">
+    <h2>Estacionar en 3 maniobras</h2>
+    <p>Cada vez que cambiás entre D y R empieza una maniobra nueva. El lugar es justo: te sobran 50 cm adelante y 50 cm atrás, así que todo se hace a paso de hombre.</p>
+    <div class="steps" id="parkSteps"></div>
+  </section>
+
+  <p class="fine">Los ángulos desde el asiento (dónde cae el espejo de adentro, los parantes y los espejos) son aproximados para un 208. Sentate en el auto y comprobá dónde los ves vos: con tu altura y tu posición de asiento puede cambiar un poco. El día del examen manda el examinador.</p>
+  <a class="cta" href="./">Practicar en el simulador</a>
+</main>
+
+<script src="guia-data.js?v=1796500003"></script>
+<script src="guia.js?v=1796500003"></script>
+</body>
+</html>

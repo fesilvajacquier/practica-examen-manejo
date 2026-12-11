@@ -256,3 +256,6 @@ h3 { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 1
 #rpTip::before { content: 'Cómo evitarlo: '; font-weight: 700; color: var(--yellow); }
 #replay .row { margin-top: 12px; }
 #replay .big { padding: 10px 8px; font-size: 15px; }
+
+a.big { text-decoration: none; color: inherit; }
+.big.guide { border-color: rgba(255, 207, 31, 0.45); }

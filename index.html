@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1796500002">
+<link rel="stylesheet" href="style.css?v=1796500003">
 </head>
 <body>
 <canvas id="world"></canvas>
@@ -99,6 +99,7 @@
       <button class="big" data-start="1"><b>2</b>Slalom<small id="st1"></small></button>
       <button class="big" data-start="2"><b>3</b>Estacionar<small id="st2"></small></button>
     </div>
+    <a class="big guide" href="guia.html"><b>📖</b>Guía paso a paso<small>Con dibujos: qué mirar y cuándo girar, sobre todo en el slalom</small></a>
     <button class="link" id="openHelp">Cómo se maneja y consejos</button>
     <details class="settings">
       <summary>Ajustes</summary>
@@ -118,7 +119,7 @@
       <label class="check"><input type="checkbox" id="setAids"> Ayudas visuales (trayectoria y ruedas)</label>
       <label class="check"><input type="checkbox" id="setSound"> Sonido y sensores de estacionamiento</label>
     </details>
-    <p class="fine">Medidas tomadas de fotos de Street View del lugar: conos del slalom cada 6 m y puesto de estacionamiento de 6 m entre vallas. Esto no es una herramienta oficial; el día del examen manda el examinador.</p>
+    <p class="fine">Medidas de la hoja de la Municipalidad y de fotos de Street View: marcha atrás de 50 m, conos cada 6,4 m sobre la línea discontinua y puesto del largo del auto más 50 cm adelante y 50 cm atrás. Esto no es una herramienta oficial; el día del examen manda el examinador.</p>
   </div>
 </div>
 
@@ -140,19 +141,21 @@
       <li>Apenas la cola pasa la línea FIN, frená del todo. No llegues al cono.</li>
     </ul>
     <h3>2 · Slalom (solo hacia adelante)</h3>
-    <ul class="tight">
-      <li>Entrá despacio, con el impulso de la caja alcanza. Sin frenadas bruscas.</li>
-      <li>Los conos están cada 6 m: con el 208 hay que girar bastante (casi una vuelta y media) y enseguida volver para el otro lado.</li>
-      <li>Empezá a girar cuando el cono quede a la altura de tu espejo: la cola corta camino por adentro.</li>
-      <li>Mirá el próximo cono, no el que estás pasando.</li>
-    </ul>
-    <h3>3 · Estacionar en el puesto 2 (en paralelo, marcha atrás)</h3>
     <ol class="tight">
-      <li>Pasá el puesto 2 en D, con tu costado a unos 80 cm de las puntas de las vallas, y frená cuando tu paragolpes trasero quede a la altura de la valla que separa el puesto 2 del 3 (no más adelante).</li>
-      <li>Poné R, volante todo a la derecha (1½ vuelta) y retrocedé despacio.</li>
-      <li>Cuando el auto quede a unos 35° volvé el volante al centro y seguí derecho hasta que, en la cámara, la esquina trasera derecha quede a menos de 1 m del cordón.</li>
-      <li>Volante todo a la izquierda y terminá de entrar hasta quedar paralelo al cordón.</li>
-      <li>Acomodate en el medio con movimientos cortos, frená y poné <b>P</b>.</li>
+      <li>Pasá al carril derecho y acercate derecho, con tu costado izquierdo a medio metro de la línea de conos.</li>
+      <li>Andá a paso de hombre: frená hasta que el auto apenas camine. Así te da tiempo a girar el volante.</li>
+      <li>Cuando el primer cono llega a la altura de tu rueda trasera (lo ves en el espejo izquierdo), volante a tope a la izquierda.</li>
+      <li>Cuando el cono siguiente aparece entre el espejo retrovisor de adentro y el parante derecho, volante a tope a la derecha.</li>
+      <li>Cuando el cono siguiente aparece pegado al parante izquierdo (la columna a la izquierda del parabrisas), volante a tope a la izquierda. Repetí 4 y 5.</li>
+      <li>Después del último cono, cuando el auto quede derecho, volante al centro.</li>
+    </ol>
+    <p class="fine"><a href="guia.html">Ver la guía con dibujos paso a paso</a></p>
+    <h3>3 · Estacionar en el puesto 2 (máximo 3 maniobras)</h3>
+    <ol class="tight">
+      <li>Pasá el puesto 2 en D, con tu costado derecho a medio metro de las puntas de las vallas, y frená cuando tu paragolpes trasero quede unos 40 cm pasando la valla que separa el puesto 2 del 3.</li>
+      <li><b>Maniobra 1:</b> R, volante a tope a la derecha y retrocedé despacio. Cuando el auto quede a unos 45°, volante a tope a la izquierda y seguí hasta que la cola quede a unos 25 cm de la valla de atrás.</li>
+      <li><b>Maniobra 2:</b> D, volante a tope a la derecha y avanzá hasta quedar derecho.</li>
+      <li><b>Maniobra 3:</b> R, volante a tope a la izquierda y retrocedé hasta quedar derecho. Frená y poné <b>P</b>.</li>
     </ol>
     <button class="big primary" data-close>Entendido</button>
   </div>
@@ -169,6 +172,6 @@
   </div>
 </div>
 
-<script src="game.js?v=1796500002"></script>
+<script src="game.js?v=1796500003"></script>
 </body>
 </html>

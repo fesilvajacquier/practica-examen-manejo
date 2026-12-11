@@ -8,13 +8,14 @@ CAR.hw = CAR.width / 2;
 const ROAD = { right: 0, left: -9.1, center: -5.8, parkLine: -2.8 };
 ROAD.mid = (ROAD.left + ROAD.right) / 2;
 const BOLLARD_R = 0.1;
-const BOLLARD_YS = [-21, -13, -5];
-const SLALOM = { y0: 7.8, gap: 6, n: 5 };
+const BOLLARD_YS = [-45, -37, -29, -21, -13, -5];
+const SLALOM = { y0: 7.8, gap: 6.4, n: 5, x: ROAD.center };
 SLALOM.end = SLALOM.y0 + (SLALOM.n - 1) * SLALOM.gap;
-const REV_LINE = -15;
+const REV_LINE = -50;
 const PARK_Y0 = 54;
 const BAY_DEPTH = 2.3;
-const BAY_LEN = 6;
+const BAY_LEN = CAR.length + 1;
+const MAX_MANIOBRAS = 3;
 const CONE_R = 0.18;
 const STEP = 1 / 120;
 const START_X = -(0.3 + CAR.tireOut);
@@ -92,9 +93,9 @@ function mkCone(x, y, idx) {
 function buildCourse() {
   const L = BAY_LEN;
   const cones = [];
-  for (let i = 0; i < SLALOM.n; i++) cones.push(mkCone(ROAD.parkLine, SLALOM.y0 + i * SLALOM.gap, i));
+  for (let i = 0; i < SLALOM.n; i++) cones.push(mkCone(SLALOM.x, SLALOM.y0 + i * SLALOM.gap, i));
   cones.push(mkCone(START_X, REV_LINE - 3.6, -1));
-  const blocks = [-3.1, -3.95, -4.8].map((x, i) => ({ id: 'block' + i, cx: x, cy: 1.5, hx: 0.41, hy: 0.27, red: i === 1 }));
+  const blocks = [-6.1, -6.95, -7.8].map((x, i) => ({ id: 'block' + i, cx: x, cy: 1.5, hx: 0.41, hy: 0.27, red: i === 1 }));
   const fences = [0, 1, 2, 3].map(k => ({ id: 'fence' + k, cx: -1.05, cy: PARK_Y0 + k * L, hx: 0.85, hy: 0.035 }));
   const bays = [0, 1, 2].map(k => ({ n: k + 1, y0: PARK_Y0 + k * L, y1: PARK_Y0 + (k + 1) * L }));
   const bollards = BOLLARD_YS.map((y, i) => ({ id: 'bollard' + i, x: ROAD.parkLine, y, wobble: 0 }));
@@ -384,38 +385,40 @@ function faultTip(p) {
       const turningToward = Math.sign(ctx.wheel) === sideSign && Math.abs(ctx.wheel) > 60;
       const rearHalf = ctx.zone === 'siderear' || ctx.zone === 'rear';
       if (turningToward && rearHalf) {
-        tip = 'Las ruedas traseras cortan camino por adentro de la curva. Empezaste a girar hacia el lado del cono demasiado pronto: esperá a que la puerta delantera pase el cono antes de girar hacia ese lado.';
+        tip = 'Las ruedas de atrás cortan camino por adentro de la curva. Giraste hacia el cono antes de tiempo: esperá a que el cono llegue a la altura de tu rueda trasera (lo ves en el espejo) y recién ahí volante a tope.';
       } else if (turningToward) {
-        tip = 'Giraste hacia el lado del cono antes de haberlo pasado. Seguí derecho hasta que la puerta delantera pase el cono y recién ahí girá hacia ese lado.';
+        tip = 'Giraste hacia el cono antes de pasarlo. Seguí derecho hasta que el cono llegue a la altura de tu rueda trasera y recién ahí girá hacia ese lado.';
       } else if (rearHalf) {
-        tip = 'Pasaste demasiado pegado al cono. Buscá pasar a unos 50 cm: empezá a desplazarte hacia el costado un poco antes de llegar.';
+        tip = 'Pasaste muy pegado al cono. Acercate a los conos con tu costado a medio metro, no menos.';
       } else {
-        tip = 'Llegaste tarde al cono: tenés que estar desplazado hacia el costado antes de llegar. Apenas la puerta delantera pasa el cono anterior, girá con decisión para el otro lado (casi una vuelta y media) y mirá el cono siguiente, no el que tenés al lado.';
+        tip = 'Llegaste tarde a este cono: tenías que haber cambiado el volante antes. Si venías girando a la izquierda, cambiá a tope a la derecha cuando el cono siguiente aparece entre el espejo de adentro y el parante derecho. Si venías girando a la derecha, cambiá cuando aparece pegado al parante izquierdo. Y andá más despacio.';
       }
     } else if (key.startsWith('lado')) {
-      tip = 'El slalom alterna: si pasaste el cono anterior por un lado, este va por el otro. Después de pasar cada cono, girá enseguida hacia el lado contrario.';
+      tip = 'El slalom alterna: si pasaste el cono anterior por un lado, este va por el otro. Después de cada cono hay que cambiar el volante a tope para el lado contrario.';
     } else if (key === 'reversa') {
-      tip = 'En el slalom no se puede ir marcha atrás. Si ves que no llegás, frená, acomodá el volante con el auto quieto y seguí hacia adelante despacio.';
+      tip = 'En el slalom no se puede ir marcha atrás. Si ves que no llegás, frená, girá el volante con el auto quieto y seguí hacia adelante muy despacio.';
     } else if (kind === 'block') {
-      tip = 'Los bidones marcan la entrada al slalom: pasalos por la derecha, por el carril de estacionamiento, y empezá el zigzag recién después.';
+      tip = 'Los bidones quedan a la izquierda de la línea de conos: pasalos por la derecha, por el carril derecho.';
     } else if (kind === 'bollard') {
-      tip = 'Mantenete en el carril de estacionamiento hasta pasar los bidones; recién ahí empezá a girar para el slalom.';
+      tip = 'Para pasar al carril derecho cruzá la línea blanca entre dos palitos, no encima de uno.';
     } else if (kind === 'curb') {
-      tip = 'Giraste de más hacia el cordón. En el slalom alcanza con pasar a medio metro de cada cono: girá menos y volvé el volante antes.';
+      tip = 'Dejaste que el auto se cruzara demasiado y llegaste al cordón. Cambiá el volante para el otro lado antes: no esperes a estar encima del cono siguiente.';
     }
   } else if (stage === 2) {
     if (kind === 'fence') {
       if (ctx.zone === 'rear' || (ctx.zone === 'siderear' && ctx.gear === 'R')) {
-        tip = 'Retrocediste de más. En el puesto de 6 m al 208 le sobran menos de 2 m en total. Mirá la cámara y el sensor: cuando pita seguido, frená.';
+        tip = 'Retrocediste de más. Atrás del auto quedan solo 50 cm: en la maniobra 1 frená cuando la cámara o el sensor marque unos 25 cm y seguí con la maniobra 2 hacia adelante.';
       } else if (ctx.zone === 'front' || ctx.zone === 'sidefront') {
-        tip = 'Al girar todo a la izquierda, la trompa se abre hacia la derecha. Contravolanteá recién cuando la trompa ya pasó la punta de la valla de adelante y la esquina trasera derecha está a menos de 1 m del cordón.';
+        tip = 'La trompa barre hacia la valla de adelante. Arrancá la maniobra un poco más atrás (tu paragolpes trasero 40 cm pasando la valla) y no pases de unos 45° antes de girar a la izquierda.';
       } else {
-        tip = 'Empezaste a girar muy cerca de las vallas. Pasá con el costado a unos 80 cm de las puntas y empezá a girar cuando tu paragolpes trasero esté a la altura de la valla entre los puestos 2 y 3.';
+        tip = 'Empezaste muy cerca de las vallas. Pasá con tu costado derecho a medio metro de las puntas.';
       }
     } else if (kind === 'curb') {
       tip = ctx.wheel > 25
-        ? 'Te subiste al cordón porque seguías con el volante a la derecha. Enderezá a los 35° y contravolanteá todo a la izquierda cuando la esquina trasera derecha esté a menos de 1 m del cordón.'
-        : 'Entraste con demasiado ángulo o contravolanteaste tarde. Cuando la esquina trasera derecha esté a menos de 1 m del cordón, volante todo a la izquierda.';
+        ? 'Seguías con el volante a la derecha. Cuando el auto quede a unos 45°, volante a tope a la izquierda.'
+        : 'Entraste con mucho ángulo. Cambiá el volante a la izquierda un poco antes, a unos 45°.';
+    } else if (key === 'maniobras') {
+      tip = 'Se puede en 3: 1) R con volante a tope a la derecha hasta unos 45° y después a tope a la izquierda hasta quedar a 25 cm de la valla de atrás; 2) D con volante a tope a la derecha hasta quedar derecho; 3) R con volante a tope a la izquierda hasta quedar derecho.';
     }
   }
   if (!tip) tip = 'Hacelo más despacio: con el impulso de la caja alcanza, y a menos velocidad tenés tiempo de corregir el volante.';
@@ -545,7 +548,7 @@ const STAGES = [
   {
     key: 'reversa',
     title: 'Etapa 1 · Marcha atrás',
-    goal: 'Estás en el carril de estacionamiento. Poné R y retrocedé derecho, pegado al cordón (ideal: menos de 50 cm) y sin tocar los palitos, hasta que la cola pase la línea FIN. Después frená del todo.',
+    goal: 'Estás en el carril de estacionamiento. Poné R y retrocedé 50 m en línea recta, pegado al cordón (ideal: menos de 50 cm) y sin tocar los palitos, hasta que la cola pase la línea FIN. Después frená del todo.',
     start: { x: START_X, y: 0, h: 0 },
     init(st) { st.maxGap = 0; st.still = 0; st.sum = 0; st.time = 0; },
     update(st, dt) {
@@ -574,8 +577,8 @@ const STAGES = [
   {
     key: 'slalom',
     title: 'Etapa 2 · Slalom',
-    goal: 'Salí del carril de estacionamiento y pasá en zigzag los 5 conos que están sobre la línea blanca entre el carril de estacionamiento y el carril derecho, alternando lados, sin tocarlos y sin ir marcha atrás.',
-    start: { x: START_X, y: REV_LINE + CAR.rearOH - 0.7, h: 0 },
+    goal: 'Pasá al carril derecho y hacé zigzag entre los 5 conos de la línea discontinua (separados 6,4 m), alternando lados, sin tocarlos y sin ir marcha atrás. Abrí la guía para ver cómo.',
+    start: { x: -4.5, y: -8, h: 0 },
     init(st) { st.next = 0; st.side = 0; st.ok = 0; st.prevY = carCenter().y; st.maxSpeed = 0; },
     update(st) {
       const c = carCenter();
@@ -609,14 +612,17 @@ const STAGES = [
   {
     key: 'estacionar',
     title: 'Etapa 3 · Estacionar en el puesto 2',
-    goal: 'Estacioná en paralelo dentro del puesto 2 (entre las vallas), pegado al cordón. Cuando estés, frená y poné P.',
+    goal: 'Estacioná en paralelo dentro del puesto 2 (entre las vallas, que dejan 50 cm adelante y 50 cm atrás del auto), pegado al cordón y en 3 maniobras como máximo. Cuando estés, frená y poné P.',
     start: { x: -4.0, y: SLALOM.end + 2, h: 0 },
     init(st) { st.changes = 0; st.dir = dirOf(car.gear); },
     update() { return false; },
     onGear(st, g) {
       const d = dirOf(g);
       if (d) {
-        if (st.dir && d !== st.dir) st.changes++;
+        if (st.dir && d !== st.dir) {
+          st.changes++;
+          if (st.changes > MAX_MANIOBRAS) addFault('maniobras', `Usaste más de ${MAX_MANIOBRAS} maniobras`, 'grave');
+        }
         st.dir = d;
       }
       if (g !== 'P') return false;
@@ -640,11 +646,11 @@ const STAGES = [
         const front = bay.y1 - carPoint(CAR.wheelbase + CAR.frontOH, 0).y, back = rearY() - bay.y0;
         addFault('pos', `Espacio adelante ${cm(front)} · atrás ${cm(back)}`, 'info');
       }
-      addFault('cambios', `Cambios de sentido (D↔R): ${st.changes}`, 'info');
+      addFault('cambios', `Maniobras: ${st.changes} de ${MAX_MANIOBRAS} permitidas`, 'info');
     },
     chips(st) {
       const g = curbGaps();
-      return [gapChip('Cordón tras', g.rear), gapChip('del', g.front), { text: `D↔R ${st.changes}`, cls: '' }];
+      return [gapChip('Cordón tras', g.rear), gapChip('del', g.front), { text: `Maniobras ${st.changes}/${MAX_MANIOBRAS}`, cls: st.changes > MAX_MANIOBRAS ? 'bad' : st.changes === MAX_MANIOBRAS ? 'warn' : '' }];
     },
   },
 ];
